@@ -1,0 +1,24 @@
+# Unity-generated files, local settings, and build output
+/UnityClient/[Ll]ibrary/
+/UnityClient/[Tt]emp/
+/UnityClient/[Oo]bj/
+/UnityClient/[Ll]ogs/
+/UnityClient/[Uu]ser[Ss]ettings/
+/UnityClient/[Bb]uild/
+/UnityClient/[Bb]uilds/
+/UnityClient/[Mm]emoryCaptures/
+/UnityClient/[Rr]ecordings/
+
+# Unity-generated IDE projects and local IDE state
+/UnityClient/.vs/
+/UnityClient/.idea/
+/UnityClient/*.csproj
+/UnityClient/*.sln
+/UnityClient/*.slnx
+/UnityClient/*.suo
+/UnityClient/*.user
+/UnityClient/*.userprefs
+
+# OS metadata
+.DS_Store
+Thumbs.db

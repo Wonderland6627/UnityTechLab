@@ -21,6 +21,10 @@ namespace TechLab.E11
                 new T11_05_AvoidClosure(),
                 new T11_06_GetComponentsNonAlloc(),
                 new T11_07_ObjectCostLadder(),
+                new T11_08_LinqHotPath(),
+                new T11_09_CoroutineIterator(),
+                new T11_10_CompareTag(),
+                new T11_11_EventRetention(),
             };
         }
     }

@@ -17,6 +17,10 @@
 | 避免闭包 | 循环里新建捕获局部变量的 lambda | [T11_05_AvoidClosure.cs](Scripts/Cases/T11_05_AvoidClosure.cs) |
 | GetComponents | `GetComponents<T>()` 每次返回新数组 | [T11_06_GetComponentsNonAlloc.cs](Scripts/Cases/T11_06_GetComponentsNonAlloc.cs) |
 | 对象成本 | 同样数量的单位，放进 GameObject 还是结构体数组 | [T11_07_ObjectCostLadder.cs](Scripts/Cases/T11_07_ObjectCostLadder.cs) |
+| LINQ 热路径 | 在 Update 里用 LINQ 筛同一批数据 | [T11_08_LinqHotPath.cs](Scripts/Cases/T11_08_LinqHotPath.cs) |
+| 协程迭代器 | 每帧新建 yield 迭代器，只推进一步 | [T11_09_CoroutineIterator.cs](Scripts/Cases/T11_09_CoroutineIterator.cs) |
+| 标签比较 | 每帧读 `.tag` 反复判断身份 | [T11_10_CompareTag.cs](Scripts/Cases/T11_10_CompareTag.cs) |
+| 事件订阅滞留 | 订阅后不注销，处理者越积越多 | [T11_11_EventRetention.cs](Scripts/Cases/T11_11_EventRetention.cs) |
 
 每个文件上半是痛点、好处和边界，下面分成 `Bad` 与 `Good` 两段，业务结果相同。
 
@@ -31,8 +35,14 @@
 | 避免闭包 | 捕获局部变量的 lambda | 静态方法，把上下文当参数 | B 每次回调多出闭包和委托 |
 | GetComponents | 返回新数组的重载 | `GetComponents(List<T>)` | A 在列表容量稳定后接近 0 |
 | 对象成本 | 400 个带渲染的 GameObject | 400 个结构体 | B 的 Total / Native 明显高于 A |
+| LINQ 热路径 | `Where(...).ToArray()` | 手写循环填进复用列表 | B 每次筛选都新建枚举器和结果数组 |
+| 协程迭代器 | 每步新建 yield 迭代器 | 普通方法推进同一状态对象 | B 每帧多出一批状态机对象 |
+| 标签比较 | `.tag == "Player"` | `CompareTag("Player")` | B 每次读取标签都可能新建字符串 |
+| 事件订阅滞留 | 只 `+=` 从不 `-=` | 订阅一次，清理时成对注销 | B 的订户逐帧累积，重复调用越来越多 |
 
 对象成本这一片比的是占用，不是每帧分配。B 会在场景里生成方块，停止或对比结束后清掉。
+
+事件订阅这一片同理：演示时 B 的订户会不断累积并重复处理消息，停止或对比结束后由清理代码统一注销。
 
 ## 底层原理
 
@@ -49,4 +59,7 @@
 - 回调只注册一次，闭包只分配一次，通常不必改。
 - `GetComponents` 只在启动时取一次，新数组可以接受。
 - 数量很少、又必须用引擎组件时，直接用 GameObject。
+- LINQ 和协程在启动流程、编辑器工具和一次性分段流程里仍然好用；把它们放进每帧热路径前先看分配。
+- 真的需要标签字符串本身时再读 `.tag`，判断身份用 `CompareTag`。
+- 事件订阅必须成对：临时订户用完立刻 `-=`，长期订户在清理时注销。
 - Editor 里的毫秒数只适合同一次 Play 里比较。要写进结论的绝对值，到 Development Build 里再看。

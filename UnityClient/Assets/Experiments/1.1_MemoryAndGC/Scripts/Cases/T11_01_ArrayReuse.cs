@@ -28,6 +28,10 @@ namespace TechLab.E11
         }
         public override string BadCaption { get { return "每次 new byte[128]"; } }
         public override string GoodCaption { get { return "复用同一块缓冲"; } }
+        public override string GameUseCases
+        {
+            get { return "网络协议收发包序列化缓冲、音频 PCM 采样缓冲、文件/存档流式读写临时块。"; }
+        }
 
         public override void Prepare() { }
 

@@ -30,6 +30,10 @@ namespace TechLab.E11
         }
         public override string BadCaption { get { return "循环里用 + 拼接"; } }
         public override string GoodCaption { get { return "复用 StringBuilder"; } }
+        public override string GameUseCases
+        {
+            get { return "HUD 调试信息/战绩面板拼装、技能描述动态富文本拼接、高频战斗日志格式化。"; }
+        }
 
         public override void Prepare() { }
 

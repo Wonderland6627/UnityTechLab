@@ -231,6 +231,12 @@ namespace TechLab.Common
             GUILayout.Space(4f);
             GUILayout.Label("教科书写法好在哪里", _muted);
             GUILayout.Label(slice.GoodBenefit, _body);
+            if (!string.IsNullOrEmpty(slice.GameUseCases))
+            {
+                GUILayout.Space(4f);
+                GUILayout.Label("游戏开发常见场景与例子", _muted);
+                GUILayout.Label(slice.GameUseCases, _body);
+            }
             GUILayout.Space(8f);
 
             bool previous = GUI.enabled;

@@ -8,19 +8,19 @@
 
 ## 切片索引
 
-| 切片 | 解决什么问题 | 文件 |
-| --- | --- | --- |
-| 数组复用 | 每帧都要一块临时缓冲时，不要每次 `new byte[]` | [T11_01_ArrayReuse.cs](Scripts/Cases/T11_01_ArrayReuse.cs) |
-| 对象池 | 高频出生、用完即弃的 C# 对象 | [T11_02_ObjectPool.cs](Scripts/Cases/T11_02_ObjectPool.cs) |
-| 字符串拼接 | 一帧里用 `+` 循环拼字符串 | [T11_03_StringBuild.cs](Scripts/Cases/T11_03_StringBuild.cs) |
-| 避免装箱 | 把 `int` 放进 `ArrayList` 这类只接受 `object` 的容器 | [T11_04_AvoidBoxing.cs](Scripts/Cases/T11_04_AvoidBoxing.cs) |
-| 避免闭包 | 循环里新建捕获局部变量的 lambda | [T11_05_AvoidClosure.cs](Scripts/Cases/T11_05_AvoidClosure.cs) |
-| GetComponents | `GetComponents<T>()` 每次返回新数组 | [T11_06_GetComponentsNonAlloc.cs](Scripts/Cases/T11_06_GetComponentsNonAlloc.cs) |
-| 对象成本 | 同样数量的单位，放进 GameObject 还是结构体数组 | [T11_07_ObjectCostLadder.cs](Scripts/Cases/T11_07_ObjectCostLadder.cs) |
-| LINQ 热路径 | 在 Update 里用 LINQ 筛同一批数据 | [T11_08_LinqHotPath.cs](Scripts/Cases/T11_08_LinqHotPath.cs) |
-| 协程迭代器 | 每帧新建 yield 迭代器，只推进一步 | [T11_09_CoroutineIterator.cs](Scripts/Cases/T11_09_CoroutineIterator.cs) |
-| 标签比较 | 每帧读 `.tag` 反复判断身份 | [T11_10_CompareTag.cs](Scripts/Cases/T11_10_CompareTag.cs) |
-| 事件订阅滞留 | 订阅后不注销，处理者越积越多 | [T11_11_EventRetention.cs](Scripts/Cases/T11_11_EventRetention.cs) |
+| 切片 | 解决什么问题 | 游戏开发典型场景与例子 | 文件 |
+| --- | --- | --- | --- |
+| 数组复用 | 每帧都要一块临时缓冲时，不要每次 `new byte[]` | 网络收发包序列化缓冲、音频 PCM 采样缓冲、存档流式读写临时块 | [T11_01_ArrayReuse.cs](Scripts/Cases/T11_01_ArrayReuse.cs) |
+| 对象池 | 高频出生、用完即弃的 C# 对象 | 弹幕子弹与命中特效、战斗伤害飘字、高频技能/伤害事件参数 | [T11_02_ObjectPool.cs](Scripts/Cases/T11_02_ObjectPool.cs) |
+| 字符串拼接 | 一帧里用 `+` 循环拼字符串 | HUD 调试/战绩面板拼装、技能动态富文本拼接、高频战斗日志 | [T11_03_StringBuild.cs](Scripts/Cases/T11_03_StringBuild.cs) |
+| 避免装箱 | 把 `int` 放进 `ArrayList` 这类只接受 `object` 的容器 | 通用事件系统传值类型参数、属性黑板存值类型、枚举做字典键 | [T11_04_AvoidBoxing.cs](Scripts/Cases/T11_04_AvoidBoxing.cs) |
+| 避免闭包 | 循环里新建捕获局部变量的 lambda | DOTween/计时器高频注册回调、列表排序传捕获 lambda、AI 行为树回调 | [T11_05_AvoidClosure.cs](Scripts/Cases/T11_05_AvoidClosure.cs) |
+| GetComponents | `GetComponents<T>()` 每次返回新数组 | 角色换装/隐身批量开关 Renderer、受击查全部伤害组件、UI 查子控件 | [T11_06_GetComponentsNonAlloc.cs](Scripts/Cases/T11_06_GetComponentsNonAlloc.cs) |
+| 对象成本 | 同样数量的单位，放进 GameObject 还是结构体数组 | 割草/RTS 大规模小兵、海量弹幕与掉落物逻辑层、纯数据地图格子 | [T11_07_ObjectCostLadder.cs](Scripts/Cases/T11_07_ObjectCostLadder.cs) |
+| LINQ 热路径 | 在 Update 里用 LINQ 筛同一批数据 | AI 每帧筛选最近敌人、背包实时过滤排序、技能索敌筛选存活单位 | [T11_08_LinqHotPath.cs](Scripts/Cases/T11_08_LinqHotPath.cs) |
+| 协程迭代器 | 每帧新建 yield 迭代器，只推进一步 | 技能冷却/Buff 倒计时、受击闪白计时器、高频延迟回收或状态步进 | [T11_09_CoroutineIterator.cs](Scripts/Cases/T11_09_CoroutineIterator.cs) |
+| 标签比较 | 每帧读 `.tag` 反复判断身份 | OnTriggerEnter/OnCollisionEnter 判定阵营、射线检测、子弹命中过滤 | [T11_10_CompareTag.cs](Scripts/Cases/T11_10_CompareTag.cs) |
+| 事件订阅滞留 | 订阅后不注销，处理者越积越多 | UI 面板开关监听全局事件总线、角色销毁注销广播、切场景内存泄漏 | [T11_11_EventRetention.cs](Scripts/Cases/T11_11_EventRetention.cs) |
 
 每个文件上半是痛点、好处和边界，下面分成 `Bad` 与 `Good` 两段，业务结果相同。
 

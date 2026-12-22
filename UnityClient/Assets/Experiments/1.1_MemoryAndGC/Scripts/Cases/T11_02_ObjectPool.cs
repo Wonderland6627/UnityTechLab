@@ -30,6 +30,10 @@ namespace TechLab.E11
         }
         public override string BadCaption { get { return "每帧 new 对象"; } }
         public override string GoodCaption { get { return "对象池借还"; } }
+        public override string GameUseCases
+        {
+            get { return "弹幕子弹与命中特效、战斗伤害飘字、高频派发的技能/伤害事件参数对象。"; }
+        }
 
         public override void Prepare()
         {

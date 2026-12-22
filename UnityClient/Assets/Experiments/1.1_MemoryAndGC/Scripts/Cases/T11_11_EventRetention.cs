@@ -35,6 +35,10 @@ namespace TechLab.E11
         }
         public override string BadCaption { get { return "只订阅、不注销"; } }
         public override string GoodCaption { get { return "订阅一次、成对注销"; } }
+        public override string GameUseCases
+        {
+            get { return "UI 面板开关监听全局事件总线、角色/怪物销毁时注销战斗广播、切场景后旧面板被静态事件拉住不释放。"; }
+        }
 
         public override void Prepare()
         {

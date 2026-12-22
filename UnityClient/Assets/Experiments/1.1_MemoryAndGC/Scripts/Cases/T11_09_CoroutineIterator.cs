@@ -30,6 +30,10 @@ namespace TechLab.E11
         }
         public override string BadCaption { get { return "每步新建 yield 迭代器"; } }
         public override string GoodCaption { get { return "普通方法推进复用状态"; } }
+        public override string GameUseCases
+        {
+            get { return "技能冷却/Buff 倒计时、受击闪白计时器、高频触发的延迟回收或状态机步进。"; }
+        }
 
         public override string ExtraReadout(bool good)
         {

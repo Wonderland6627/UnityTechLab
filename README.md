@@ -30,7 +30,7 @@ UnityClient/
 | 四 · 渲染与合批 | 4.1 管线与剔除 ｜ 4.2 SRP Batcher ｜ 4.3 Static/Dynamic Batching 与 Instancing ｜ 4.4 Overdraw 与透明排序 | AB 连跑 |
 | 五 · UGUI | 5.1 Canvas 合批与重建 ｜ 5.2 Raycast 射线检测 | AB 连跑 |
 
-各专题的切片方向见 [SYLLABUS.md](UnityClient/Assets/Experiments/SYLLABUS.md)。目前完整落地的是 **1.1**。
+各专题的切片方向见 [SYLLABUS.md](UnityClient/Assets/Experiments/SYLLABUS.md)。目前完整落地的是 **1.1**、**1.2**。
 
 ## 运行方式
 

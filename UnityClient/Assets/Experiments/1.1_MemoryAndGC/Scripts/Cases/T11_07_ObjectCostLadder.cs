@@ -32,6 +32,10 @@ namespace TechLab.E11
         }
         public override string BadCaption { get { return "400 个 GameObject"; } }
         public override string GoodCaption { get { return "400 个结构体"; } }
+        public override string GameUseCases
+        {
+            get { return "割草/RTS 大规模小兵、海量弹幕与掉落物逻辑层、纯数据驱动的地图格子与草丛实例。"; }
+        }
         public override TextbookMetricKind MetricKind { get { return TextbookMetricKind.HoldMemory; } }
 
         public override void Prepare()

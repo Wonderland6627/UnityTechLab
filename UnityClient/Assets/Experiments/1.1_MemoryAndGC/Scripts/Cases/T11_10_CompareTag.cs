@@ -29,6 +29,10 @@ namespace TechLab.E11
         }
         public override string BadCaption { get { return ".tag == \"Player\""; } }
         public override string GoodCaption { get { return "CompareTag(\"Player\")"; } }
+        public override string GameUseCases
+        {
+            get { return "OnTriggerEnter / OnCollisionEnter 碰撞判定阵营、射线检测识别命中目标、子弹命中过滤。"; }
+        }
 
         public override void Prepare()
         {

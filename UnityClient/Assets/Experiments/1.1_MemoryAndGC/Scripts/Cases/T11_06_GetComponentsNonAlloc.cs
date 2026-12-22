@@ -32,6 +32,10 @@ namespace TechLab.E11
         }
         public override string BadCaption { get { return "GetComponents<T>() 新数组"; } }
         public override string GoodCaption { get { return "GetComponents(List<T>)"; } }
+        public override string GameUseCases
+        {
+            get { return "角色换装/隐身时批量开关子物体 Renderer、受击检测查物体上全部伤害接收组件、UI 刷新查子控件。"; }
+        }
 
         public override void Prepare()
         {

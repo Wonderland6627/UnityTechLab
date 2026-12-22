@@ -20,6 +20,7 @@ namespace TechLab.Common
         string GoodBenefit { get; }
         string BadCaption { get; }
         string GoodCaption { get; }
+        string GameUseCases { get; }
         TextbookMetricKind MetricKind { get; }
 
         void Prepare();
@@ -39,6 +40,11 @@ namespace TechLab.Common
         public abstract string GoodBenefit { get; }
         public abstract string BadCaption { get; }
         public abstract string GoodCaption { get; }
+
+        public virtual string GameUseCases
+        {
+            get { return string.Empty; }
+        }
 
         public virtual TextbookMetricKind MetricKind
         {

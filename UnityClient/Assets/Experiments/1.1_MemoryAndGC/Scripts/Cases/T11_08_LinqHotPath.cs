@@ -34,6 +34,10 @@ namespace TechLab.E11
         }
         public override string BadCaption { get { return "Where + ToArray"; } }
         public override string GoodCaption { get { return "手写循环填复用列表"; } }
+        public override string GameUseCases
+        {
+            get { return "AI 每帧筛选最近敌人/可交互目标、背包实时过滤排序、技能索敌在 Update 中筛选存活单位。"; }
+        }
 
         public override void Prepare() { }
 

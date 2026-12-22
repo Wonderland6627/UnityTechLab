@@ -29,6 +29,10 @@ namespace TechLab.E11
         }
         public override string BadCaption { get { return "捕获局部变量的 lambda"; } }
         public override string GoodCaption { get { return "显式传参、缓存委托"; } }
+        public override string GameUseCases
+        {
+            get { return "DOTween/计时器每帧注册完成回调、列表排序传捕获局部变量的 Comparison、AI 行为树条件回调。"; }
+        }
 
         public override void Prepare() { }
 

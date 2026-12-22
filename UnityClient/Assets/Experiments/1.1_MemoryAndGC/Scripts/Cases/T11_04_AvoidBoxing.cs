@@ -31,6 +31,10 @@ namespace TechLab.E11
         }
         public override string BadCaption { get { return "ArrayList 装箱"; } }
         public override string GoodCaption { get { return "List<int> 不装箱"; } }
+        public override string GameUseCases
+        {
+            get { return "通用事件系统传递 int/float/Vector3 参数、属性系统黑板（Blackboard）存值类型、枚举做字典键。"; }
+        }
 
         public override void Prepare() { }
 

@@ -9,7 +9,7 @@ namespace TechLab.E11
     /// 痛点：读 <c>.tag</c> 再和字符串比较会产生托管字符串。判断做一两次看不出来，
     /// 放进每帧、每个物体的碰撞或触发回调里，分配就成批出现。
     ///
-    /// 教科书写法：用 <c>CompareTag</c> 直接在原生侧比较，不取字符串出来。
+    /// 推荐写法：用 <c>CompareTag</c> 直接在原生侧比较，不取字符串出来。
     /// 边界：真的需要标签字符串本身（拼接日志、查表）时再读 .tag，判断身份一律用 CompareTag。
     /// </summary>
     public sealed class T11_10_CompareTag : TextbookCaseBase
@@ -75,7 +75,7 @@ namespace TechLab.E11
             _probe = null;
         }
 
-        #region Bad (常见错误)
+        #region Bad (基线写法)
 
         // 思路：通过 _probe.tag 从原生侧取出托管 string 再做 == 比较。
         // 判断结果正确，但每次读 .tag 都可能产生新的托管字符串分配，高频碰撞/射线判定时会放大成每帧 GC 压力。
@@ -93,7 +93,7 @@ namespace TechLab.E11
 
         #endregion
 
-        #region Good (教科书写法)
+        #region Good (推荐写法)
 
         // 思路：调用 CompareTag("Player") 直接在引擎原生侧比对标签，不向托管堆导出字符串。
         // 判断结果与 == 完全一致，且全程零分配。

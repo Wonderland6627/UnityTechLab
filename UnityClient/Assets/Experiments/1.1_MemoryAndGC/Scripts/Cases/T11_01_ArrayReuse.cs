@@ -9,7 +9,7 @@ namespace TechLab.E11
     /// 痛点：每帧都要一块 128 字节的临时缓冲时，写成 <c>new byte[128]</c>。
     /// 业务结果一样，但每次都会在托管堆上多一块，随后只能等 GC 回收。
     ///
-    /// 教科书写法：缓冲只创建一次，之后反复写入同一块。
+    /// 推荐写法：缓冲只创建一次，之后反复写入同一块。
     /// 边界：缓冲要交给别人长期持有、或每次长度都不同时，不能无脑复用同一块。
     /// </summary>
     public sealed class T11_01_ArrayReuse : TextbookCaseBase
@@ -71,7 +71,7 @@ namespace TechLab.E11
             }
         }
 
-        #region Bad (常见错误)
+        #region Bad (基线写法)
 
         // 思路：每次操作都在托管堆上 new 一块 128 字节数组并写入。
         // 业务结果正确，但每帧会凭空产生 2000 个短命数组，随后全部交给 GC 回收。
@@ -87,7 +87,7 @@ namespace TechLab.E11
 
         #endregion
 
-        #region Good (教科书写法)
+        #region Good (推荐写法)
 
         // 思路：始终复用预先分配好的 _reused 数组，每次直接覆盖写入。
         // 采样期间零新数组分配，GC 不再为这批临时缓冲触发。

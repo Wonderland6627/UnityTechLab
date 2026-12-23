@@ -10,7 +10,7 @@ namespace TechLab.E11
     /// 痛点：用 <c>+</c> 循环拼接。string 不可变，每一次 <c>+</c> 都新建一个更长的字符串，
     /// 中间结果全部变成垃圾。
     ///
-    /// 教科书写法：复用一个 <see cref="StringBuilder"/>，先清空再追加，最后只 <c>ToString</c> 一次。
+    /// 推荐写法：复用一个 <see cref="StringBuilder"/>，先清空再追加，最后只 <c>ToString</c> 一次。
     /// 边界：只拼两三段、而且不在每帧热路径上时，<c>+</c> 更直观，不必上 StringBuilder。
     /// 注意：<c>ToString</c> 仍会得到一个新字符串；若文字没变，应把上次结果留下来。
     /// </summary>
@@ -70,7 +70,7 @@ namespace TechLab.E11
                 goodCur == 0);
         }
 
-        #region Bad (常见错误)
+        #region Bad (基线写法)
 
         // 思路：在循环里反复用 string += 拼接 80 段文字；因为 string 不可变，
         // 每次拼接都会分配一个更长的新字符串并拷贝旧内容，总分配量近似按段数平方增长。
@@ -84,7 +84,7 @@ namespace TechLab.E11
 
         #endregion
 
-        #region Good (教科书写法)
+        #region Good (推荐写法)
 
         // 思路：先将复用的 StringBuilder 长度清零，在内部字符缓冲中顺序 Append 全部片段，
         // 最后只调用一次 ToString() 生成最终结果，彻底省掉中间几十个废弃字符串。

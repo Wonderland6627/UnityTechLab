@@ -10,7 +10,7 @@ namespace TechLab.E11
     /// 痛点：子弹、飘字、临时事件参数每帧 new，用完丢给 GC。
     /// 对象本身不大，次数一高，托管分配和回收就会叠在帧时间上。
     ///
-    /// 教科书写法：对象池借出、用完归还，稳定后不再 new。
+    /// 推荐写法：对象池借出、用完归还，稳定后不再 new。
     /// 边界：对象很少、生命周期很长，或归还后状态很难清干净时，池化的收益小、出错成本高。
     /// </summary>
     public sealed class T11_02_ObjectPool : TextbookCaseBase
@@ -78,7 +78,7 @@ namespace TechLab.E11
             }
         }
 
-        #region Bad (常见错误)
+        #region Bad (基线写法)
 
         // 思路：每帧直接 new 出 400 个临时对象，用完后直接丢弃等待 GC 回收。
         // 逻辑简单正确，但高频创建会持续推高托管堆分配速率。
@@ -94,7 +94,7 @@ namespace TechLab.E11
 
         #endregion
 
-        #region Good (教科书写法)
+        #region Good (推荐写法)
 
         // 思路：从 Prepare 阶段预热好的对象池中借出对象，使用完毕后统一归还入池。
         // 池容量稳定后不再产生新对象分配，把“反复 new + GC”换成“重置并复用”。

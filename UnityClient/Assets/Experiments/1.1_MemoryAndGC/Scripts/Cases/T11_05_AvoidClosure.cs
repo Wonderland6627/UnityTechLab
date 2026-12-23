@@ -10,7 +10,7 @@ namespace TechLab.E11
     /// 痛点：<c>x =&gt; x + captured</c> 这种写法会生成一个闭包对象，再加一个委托对象。
     /// 循环里每次新建 lambda，这两份分配都会按次数叠上去。
     ///
-    /// 教科书写法：不捕获局部变量。能写成静态方法就缓存委托；必须带上下文时，把上下文当参数传进去。
+    /// 推荐写法：不捕获局部变量。能写成静态方法就缓存委托；必须带上下文时，把上下文当参数传进去。
     /// 边界：回调只注册一次、之后反复调用，分配只发生一次，通常可以接受。
     /// </summary>
     public sealed class T11_05_AvoidClosure : TextbookCaseBase
@@ -68,7 +68,7 @@ namespace TechLab.E11
                 "静态缓存委托 Add(i, captured)  [0 分配]", !goodActive);
         }
 
-        #region Bad (常见错误)
+        #region Bad (基线写法)
 
         // 思路：在循环内定义捕获局部变量 captured 的 lambda，编译器会为它生成闭包类并每次 new 委托对象。
         // 业务计算完全正确，但每帧 800 次调用都会堆出成批闭包/委托垃圾。
@@ -87,7 +87,7 @@ namespace TechLab.E11
 
         #endregion
 
-        #region Good (教科书写法)
+        #region Good (推荐写法)
 
         // 思路：不捕获外部局部变量，改用静态方法 + 缓存好的静态委托 Add，把上下文 captured 当参数显式传入。
         // 运行期零闭包分配、零委托分配。

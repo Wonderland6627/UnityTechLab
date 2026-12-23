@@ -10,7 +10,7 @@ namespace TechLab.E12
     /// 痛点：用 <c>List&lt;Entry&gt;</c> 维护访问顺序，每次查找要线性扫描，命中后还要 <c>RemoveAt</c> 再 <c>Add</c>
     /// 挪到队尾，满容量淘汰最久未用时又要 <c>RemoveAt(0)</c>，单次操作 O(C)。
     ///
-    /// 教科书写法：<c>Dictionary&lt;int, int&gt;</c> 映射键到节点下标 + 预分配结构体数组实现双向链表。
+    /// 推荐写法：<c>Dictionary&lt;int, int&gt;</c> 映射键到节点下标 + 预分配结构体数组实现双向链表。
     /// 查找、提权到表头、淘汰表尾全都是 O(1)，且运行期零节点分配。
     /// 游戏场景与例子：开放世界/大地图按块（Chunk）流式加载与淘汰、动态图标/玩家头像纹理缓存、
     /// 音视频/AssetBundle 常驻上限管理、寻路路径或地形高度采样结果缓存。
@@ -169,7 +169,7 @@ namespace TechLab.E12
             }
         }
 
-        #region Bad (常见错误)
+        #region Bad (基线写法)
 
         // 思路：用 List 按“从最久未用到最近使用”排布；每次访问先线性扫描找 key，
         // 命中则 RemoveAt + Add 挪到队尾，未命中且满容量则 RemoveAt(0) 淘汰队首。
@@ -214,7 +214,7 @@ namespace TechLab.E12
 
         #endregion
 
-        #region Good (教科书写法)
+        #region Good (推荐写法)
 
         // 思路：Dictionary<int, int> 负责 O(1) 定位节点下标，预分配结构体数组 _nodes 用 Prev/Next 下标串成双向链表。
         // 命中时 O(1) 挪到表头；未命中且满容量时直接复用表尾槽位并改写键值，全程 O(1) 且零节点堆分配。

@@ -15,7 +15,7 @@ namespace TechLab.Common
     }
 
     /// <summary>
-    /// 教科书切片通用的 OnGUI 动态可视化绘制工具。
+    /// 对比切片通用的 OnGUI 动态可视化绘制工具。
     /// 统一管理字体样式、配色、B/A 双行布局与常用方块/进度条原语，避免各切片重复造轮子。
     /// </summary>
     public static class TextbookVisualGui

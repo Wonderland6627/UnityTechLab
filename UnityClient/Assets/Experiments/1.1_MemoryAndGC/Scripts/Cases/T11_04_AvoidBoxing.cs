@@ -11,7 +11,7 @@ namespace TechLab.E11
     /// 痛点：<see cref="ArrayList"/>、非泛型接口、把值类型赋给 object，都会装箱。
     /// 每次装箱在托管堆上新建一个包装对象，取值时还要拆箱。
     ///
-    /// 教科书写法：用 <see cref="List{T}"/> 这类泛型容器，值类型按原样存放。
+    /// 推荐写法：用 <see cref="List{T}"/> 这类泛型容器，值类型按原样存放。
     /// 边界：API 本身就要求 object（例如某些旧序列化入口）时，装箱省不掉，应把次数降下来。
     /// </summary>
     public sealed class T11_04_AvoidBoxing : TextbookCaseBase
@@ -74,7 +74,7 @@ namespace TechLab.E11
             }
         }
 
-        #region Bad (常见错误)
+        #region Bad (基线写法)
 
         // 思路：把值类型 int 放进只存 object 的 ArrayList，每次 Add 都会在堆上分配一个装箱对象，
         // 读取求和时还要逐个拆箱，带来大量额外堆分配和类型检查开销。
@@ -90,7 +90,7 @@ namespace TechLab.E11
 
         #endregion
 
-        #region Good (教科书写法)
+        #region Good (推荐写法)
 
         // 思路：使用泛型容器 List<int>，底层是连续的 int[] 数组，值类型直接按原样存取。
         // 全程零装箱、零拆箱，也没有每元素一份的堆包装对象。

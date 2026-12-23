@@ -2,7 +2,7 @@ using TechLab.Common;
 
 namespace TechLab.E12
 {
-    /// <summary>1.2 的场景入口：注册本专题全部教科书切片。</summary>
+    /// <summary>1.2 的场景入口：注册本专题全部对比切片。</summary>
     public sealed class T12_Runner : TextbookCompareRunner
     {
         protected override string TopicTitle

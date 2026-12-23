@@ -11,7 +11,7 @@ namespace TechLab.E11
     /// 痛点：为了可读性在 Update 里写 <c>Where(...).ToArray()</c>。LINQ 的声明式写法背后
     /// 要分配枚举器和结果数组，每次调用都付一份。
     ///
-    /// 教科书写法：手写循环，把结果填进复用的列表。逻辑多一行，分配却可以收成 0。
+    /// 推荐写法：手写循环，把结果填进复用的列表。逻辑多一行，分配却可以收成 0。
     /// 边界：启动时、编辑器工具或只跑一次的代码里，LINQ 的可读性更值这个钱。
     /// </summary>
     public sealed class T11_08_LinqHotPath : TextbookCaseBase
@@ -78,7 +78,7 @@ namespace TechLab.E11
             }
         }
 
-        #region Bad (常见错误)
+        #region Bad (基线写法)
 
         // 思路：用 LINQ 的 Where + ToArray 声明式筛选偶数；写法简洁且结果正确，
         // 但每次调用都会在堆上新建迭代器对象和结果数组，热路径高频调用会持续制造 GC 垃圾。
@@ -90,7 +90,7 @@ namespace TechLab.E11
 
         #endregion
 
-        #region Good (教科书写法)
+        #region Good (推荐写法)
 
         // 思路：先清空预分配的复用列表 _filtered，再手写 for 循环逐个判断并 Add。
         // 筛选结果与 LINQ 完全一致，但全程不创建迭代器也不分配新数组，托管分配为 0。

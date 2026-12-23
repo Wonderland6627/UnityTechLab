@@ -10,7 +10,7 @@ namespace TechLab.E12
     /// 痛点：在 2000 条配置或实体里每帧按 ID 查 600 次，却把数据放在 <c>List&lt;T&gt;</c> 里做线性遍历。
     /// 平均每次查找要扫过一半元素，总工作量是 O(N × M)。
     ///
-    /// 教科书写法：预先建立 <c>Dictionary&lt;int, T&gt;</c> 索引，查找时用 <c>TryGetValue</c>，均摊 O(1)。
+    /// 推荐写法：预先建立 <c>Dictionary&lt;int, T&gt;</c> 索引，查找时用 <c>TryGetValue</c>，均摊 O(1)。
     /// 游戏场景与例子：按 EntityId / NetId 查网络同步实体、按 ItemId / SkillId 查静态配置表、
     /// 背包按道具 ID 查堆叠槽位、事件总线按 EventId 分发监听者。
     /// 边界：元素很少（如十几个以内）时，连续数组线性扫描往往比算哈希更快；
@@ -119,7 +119,7 @@ namespace TechLab.E12
             }
         }
 
-        #region Bad (常见错误)
+        #region Bad (基线写法)
 
         // 思路：把数据直接存在 List 中，每次按 ID 查询都从头到尾线性遍历，命中即累加并 break。
         // 结果与字典一致，但单次查找平均要扫过 N/2 个元素，总体复杂度 O(N × M)。
@@ -141,7 +141,7 @@ namespace TechLab.E12
 
         #endregion
 
-        #region Good (教科书写法)
+        #region Good (推荐写法)
 
         // 思路：在 Prepare 阶段建好 ID -> ItemEntry 的哈希表，查询时直接 TryGetValue 定位桶位。
         // 每次查找均摊 O(1)，总体复杂度降为 O(M)，且查询过程零托管分配。

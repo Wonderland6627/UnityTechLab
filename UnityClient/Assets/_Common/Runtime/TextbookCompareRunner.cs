@@ -5,7 +5,7 @@ using UnityEngine;
 namespace TechLab.Common
 {
     /// <summary>
-    /// 教科书切片的共用运行壳：左侧选切片，同一时刻只跑 B 或只跑 A。
+    /// 对比切片的共用运行壳：左侧选切片，同一时刻只跑 B 或只跑 A。
     /// 一键 AB 会先跑完 B、清场，再跑 A，并把两侧成绩留在卡片上。
     ///
     /// 不把 A 和 B 放到两个线程里同时跑：Unity API 只能在主线程调用，
@@ -234,7 +234,7 @@ namespace TechLab.Common
             GUILayout.Label(slice.Title, _heading);
             GUILayout.Label(slice.ProblemSummary, _body);
             GUILayout.Space(4f);
-            GUILayout.Label("教科书写法好在哪里", _muted);
+            GUILayout.Label("推荐写法好在哪里", _muted);
             GUILayout.Label(slice.GoodBenefit, _body);
             if (!string.IsNullOrEmpty(slice.GameUseCases))
             {
@@ -247,8 +247,8 @@ namespace TechLab.Common
             bool previous = GUI.enabled;
             GUI.enabled = previous && _mode != RunMode.AutoAb;
             GUILayout.BeginHorizontal();
-            if (Segmented("运行 B  常见错误", _mode == RunMode.Bad)) ToggleManual(false);
-            if (Segmented("运行 A  教科书", _mode == RunMode.Good)) ToggleManual(true);
+            if (Segmented("运行 B  基线写法", _mode == RunMode.Bad)) ToggleManual(false);
+            if (Segmented("运行 A  推荐写法", _mode == RunMode.Good)) ToggleManual(true);
             GUI.enabled = previous && !Busy;
             if (Segmented("一键 AB 对比", false)) StartAutoAb();
             GUI.enabled = previous && Busy && _mode != RunMode.AutoAb;
@@ -349,8 +349,8 @@ namespace TechLab.Common
             if (_mode == RunMode.Idle && _abPhase == AbPhase.Done)
                 return "AB 对比完成。左右卡片保留刚才的成绩，可换切片或再跑一次。";
             if (_mode == RunMode.Idle) return "先读上面的说明，再运行 B 或 A。同一时刻只跑一侧。";
-            if (_mode == RunMode.Bad) return "正在运行 B（常见错误）。再点一次「运行 B」或「停止」结束。";
-            if (_mode == RunMode.Good) return "正在运行 A（教科书）。再点一次「运行 A」或「停止」结束。";
+            if (_mode == RunMode.Bad) return "正在运行 B（基线写法）。再点一次「运行 B」或「停止」结束。";
+            if (_mode == RunMode.Good) return "正在运行 A（推荐写法）。再点一次「运行 A」或「停止」结束。";
             if (_abPhase == AbPhase.Gap) return "B 已结束，正在清场，随后运行 A。";
             if (_abPhase == AbPhase.Good) return "AB 对比：正在运行 A。";
             return "AB 对比：正在运行 B。";

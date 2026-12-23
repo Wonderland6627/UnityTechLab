@@ -10,7 +10,7 @@ namespace TechLab.E11
     /// 痛点：<c>GetComponents&lt;T&gt;()</c> 每次都返回一个新数组。
     /// 放在 Update 里对很多物体调用时，托管分配来自这个返回数组，而不是组件本身。
     ///
-    /// 教科书写法：准备一个 <see cref="List{T}"/>，调用 <c>GetComponents(list)</c>。
+    /// 推荐写法：准备一个 <see cref="List{T}"/>，调用 <c>GetComponents(list)</c>。
     /// Unity 会先清空再填入，列表容量稳定后不再为结果数组分配。
     /// 边界：只在启动时取一次，数组分配可以忽略。不要把返回的列表再存给别人长期改。
     /// </summary>
@@ -80,7 +80,7 @@ namespace TechLab.E11
             _probe = null;
         }
 
-        #region Bad (常见错误)
+        #region Bad (基线写法)
 
         // 思路：调用无参 GetComponents<Component>()，Unity 每次都会在托管堆上 new 一个新数组来装结果。
         // 高频调用时，分配全来自这批不断新建的返回数组。
@@ -93,7 +93,7 @@ namespace TechLab.E11
 
         #endregion
 
-        #region Good (教科书写法)
+        #region Good (推荐写法)
 
         // 思路：传入事先准备好的复用列表 _buffer，Unity 内部会先清空再填入组件引用。
         // 只要组件数不超过列表容量，这条查询路径的托管分配就是 0。

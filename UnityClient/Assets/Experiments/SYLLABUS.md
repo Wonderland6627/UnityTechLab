@@ -20,15 +20,15 @@ A 和 B 完成同一件业务。差异必须能从代码读出来，也能从运
 | AB 连跑 | 1.1、1.2、1.3、1.4、4.1、4.2、4.3、4.4、5.1、5.2 | 同一时刻只跑 B 或只跑 A。一键对比先跑完 B，清场，再跑 A，左右卡片留痕 |
 | 同屏分屏 | 2.1、2.2、2.3、2.4、3.1、3.2、3.3 | 主线程左右两个世界同时跑，肉眼看轨迹、搜索范围或拥堵，耗时各自计时 |
 
-共享运行壳在 `_Common/Runtime`：`ITextbookCase`、`TextbookCompareRunner`、`AllocMeter`。同屏分屏的专题在实现时再补分屏驱动，切片仍然是 Bad / Good 成对。
+共享运行壳在 `_Common/Runtime`：`ITextbookCase`、`TextbookCompareRunner`、`AllocMeter`、`TextbookVisualGui`。同屏分屏的专题在实现时再补分屏驱动，切片仍然是 Bad / Good 成对。
 
 ## 工程约定
 
 - `Experiments/**` 互不引用，只依赖 `_Common`。
 - 命名空间：`TechLab.Common.*` 与 `TechLab.E11.*` 这种专题号。
 - 一个专题一个主场景。场景根物体挂该专题的 Runner 和 `PerformanceHud`。
-- 每个切片一个文件：顶部注释，然后 `#region Bad` 与 `#region Good`。
-- README 固定 4 节：切片索引、A vs B、原理一句话、边界。
+- 每个切片一个文件：顶部注释（痛点、写法、游戏场景、边界）+ `GameUseCases` 属性，下面 `#region Bad` 与 `#region Good` 各自带实现思路注释；需要时用 `TextbookVisualGui` 实现 `DrawVisual`（面板默认关闭，手动打开后与 B/A 运行同步播放）。
+- README 固定 4 节：切片索引（含游戏开发典型场景与例子）、A vs B、原理一句话、边界。
 - Editor 里的耗时只做同一次 Play 的相对比较。
 
 渲染管线：4.1 留在内置管线；4.2、4.3 开始前再决定是否切到 URP。Addressables 不作为 1.3 的前置。
@@ -50,7 +50,8 @@ A 和 B 完成同一件业务。差异必须能从代码读出来，也能从运
 ### 1.3 资源加载与卸载
 
 - 目录 `1.3_AssetLifecycle`，场景 `T13_AssetLifecycle`，对比方式：AB 连跑
-- 切片方向：`Resources.Load` 与成对卸载、引用计数、`UnloadUnusedAssets` 的职责边界、泄漏复现
+- 状态：已完成
+- 切片：`Resources.Load` 与成对卸载、引用计数、`UnloadUnusedAssets` 职责边界、原生资源泄漏复现
 
 ### 1.4 多场景流式加载
 

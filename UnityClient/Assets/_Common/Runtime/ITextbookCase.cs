@@ -10,7 +10,7 @@ namespace TechLab.Common
     }
 
     /// <summary>
-    /// 一个可单独阅读、单独运行的教科书切片。
+    /// 一个可单独阅读、单独运行的对比切片。
     /// Bad 与 Good 必须完成同一件业务，差别只在写法。
     /// </summary>
     public interface ITextbookCase

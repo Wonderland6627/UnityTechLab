@@ -10,7 +10,7 @@ namespace TechLab.E11
     /// 痛点：协程适合「启动一次、走一段流程」。若每帧都新建一个 yield 方法的迭代器，
     /// 只取第一步就丢掉，状态机对象每次都会在托管堆上新建一份。
     ///
-    /// 教科书写法：每帧重复推进同一件事，就写成普通方法加一个可复用的状态对象。
+    /// 推荐写法：每帧重复推进同一件事，就写成普通方法加一个可复用的状态对象。
     /// 边界：真正的一次性等待和分段流程仍然用协程，不要为了省小 allocation 把流程拆碎。
     /// </summary>
     public sealed class T11_09_CoroutineIterator : TextbookCaseBase
@@ -76,7 +76,7 @@ namespace TechLab.E11
             _waiter.Reset();
         }
 
-        #region Bad (常见错误)
+        #region Bad (基线写法)
 
         // 思路：每步都调用 yield 方法新建一个迭代器状态机对象，仅 MoveNext 推进一步就丢弃。
         // 业务推进结果相同，但每帧 600 次调用都会分配 600 个状态机对象。
@@ -91,7 +91,7 @@ namespace TechLab.E11
 
         #endregion
 
-        #region Good (教科书写法)
+        #region Good (推荐写法)
 
         // 思路：复用同一个 Waiter 状态对象，每步直接 Reset 并用普通方法 Step() 推进。
         // 不涉及 yield 状态机生成，全程零托管分配。

@@ -9,7 +9,7 @@ namespace TechLab.E11
     /// 痛点：把每个单位都做成 GameObject。看得见，但每个物体都有 Transform 和引擎侧的固定开销。
     /// 几何网格可以共享，贵的是「每个对象一份」的那部分。
     ///
-    /// 教科书写法：只需要位置和速度时，先放进结构体数组。真的要渲染、碰撞、挂脚本时再升级成 GameObject。
+    /// 推荐写法：只需要位置和速度时，先放进结构体数组。真的要渲染、碰撞、挂脚本时再升级成 GameObject。
     /// 边界：数量很少、又必须用引擎组件时，GameObject 更省事。这个切片比的是占用，不是每帧分配。
     /// </summary>
     public sealed class T11_07_ObjectCostLadder : TextbookCaseBase
@@ -96,7 +96,7 @@ namespace TechLab.E11
                  + (good ? "    数据在托管数组里" : "    每个物体还有一份原生对象");
         }
 
-        #region Bad (常见错误)
+        #region Bad (基线写法)
 
         // 思路：为每个单位实例化一个带渲染组件的 GameObject，挂到场景根节点下。
         // 即使网格和材质共享，每个单位仍要支付 GameObject、Transform、Renderer 等原生与托管固定开销。
@@ -119,7 +119,7 @@ namespace TechLab.E11
 
         #endregion
 
-        #region Good (教科书写法)
+        #region Good (推荐写法)
 
         // 思路：只用一块连续的 Agent 结构体数组存放 400 个单位的位置与速度数据。
         // 没有任何引擎原生对象或 Transform 壳子，内存只为单位数据本身买单。

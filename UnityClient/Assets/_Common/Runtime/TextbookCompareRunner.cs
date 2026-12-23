@@ -86,6 +86,9 @@ namespace TechLab.Common
         private PerformanceHud _hud;
         private long _liveAllocSum;
         private int _liveAllocSamples;
+        private bool _showVisual;
+        private float _badVisualTime;
+        private float _goodVisualTime;
 
         private Font _font;
         private GUIStyle _title;
@@ -149,6 +152,8 @@ namespace TechLab.Common
 
             _liveFrames++;
             _phaseElapsed += Time.unscaledDeltaTime;
+            if (good) _goodVisualTime += Time.unscaledDeltaTime;
+            else _badVisualTime += Time.unscaledDeltaTime;
 
             bool hold = slice.MetricKind == TextbookMetricKind.HoldMemory;
             if (!hold && _liveFrames > WarmupFrames)
@@ -248,6 +253,12 @@ namespace TechLab.Common
             if (Segmented("一键 AB 对比", false)) StartAutoAb();
             GUI.enabled = previous && Busy && _mode != RunMode.AutoAb;
             if (Segmented("停止", false)) StopAndCleanup();
+            if (slice.HasVisual)
+            {
+                GUI.enabled = previous;
+                if (Segmented(_showVisual ? "隐藏图解" : "显示图解", _showVisual))
+                    _showVisual = !_showVisual;
+            }
             GUI.enabled = previous;
             GUILayout.EndHorizontal();
 
@@ -262,6 +273,23 @@ namespace TechLab.Common
             GUILayout.Space(10f);
             DrawCard("A  " + slice.GoodCaption, _goodScore, Teal, true);
             GUILayout.EndHorizontal();
+
+            if (slice.HasVisual && _showVisual)
+            {
+                GUILayout.Space(10f);
+                GUILayout.Label("原理可视化解析（与 B / A 运行同步播放，不影响上方采样数据）", _muted);
+                Rect visualRect = GUILayoutUtility.GetRect(0f, 168f, GUILayout.ExpandWidth(true));
+                Fill(visualRect, Track);
+                bool inGap = _mode == RunMode.AutoAb && _abPhase == AbPhase.Gap;
+                var ctx = new TextbookVisualContext
+                {
+                    BadTime = _badVisualTime,
+                    GoodTime = _goodVisualTime,
+                    BadRunning = Busy && !_runningGood && !inGap,
+                    GoodRunning = Busy && _runningGood && !inGap,
+                };
+                slice.DrawVisual(Inset(visualRect, 8f), ctx);
+            }
             GUILayout.EndArea();
         }
 
@@ -336,6 +364,9 @@ namespace TechLab.Common
             _badScore.Has = false;
             _goodScore.Has = false;
             _abPhase = AbPhase.None;
+            _showVisual = false;
+            _badVisualTime = 0f;
+            _goodVisualTime = 0f;
         }
 
         private void ToggleManual(bool good)
@@ -360,6 +391,8 @@ namespace TechLab.Common
             StopAndCleanup();
             _badScore.Has = false;
             _goodScore.Has = false;
+            _badVisualTime = 0f;
+            _goodVisualTime = 0f;
             _mode = RunMode.AutoAb;
             BeginSide(false);
         }
@@ -380,6 +413,8 @@ namespace TechLab.Common
             _liveAllocSamples = 0;
             _waveCursor = 0;
             _waveFilled = 0;
+            if (good) _goodVisualTime = 0f;
+            else _badVisualTime = 0f;
             if (_mode == RunMode.AutoAb) _abPhase = good ? AbPhase.Good : AbPhase.Bad;
         }
 

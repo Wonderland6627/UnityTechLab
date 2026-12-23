@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using TechLab.Common;
+using UnityEngine;
 
 namespace TechLab.E12
 {
@@ -63,8 +64,47 @@ namespace TechLab.E12
             return "窗口总和：" + _windowSum;
         }
 
+        public override bool HasVisual { get { return true; } }
+
+        public override void DrawVisual(Rect rect, TextbookVisualContext ctx)
+        {
+            const int slots = 8;
+            TextbookVisualGui.SplitTwoRows(rect, out Rect badRow, out Rect goodRow);
+
+            int badStep = (int)(ctx.BadTime * 3f);
+            bool badActive = ctx.BadTime > 0f;
+            Rect badArea = TextbookVisualGui.DrawRowHeader(badRow,
+                "B List.RemoveAt(0)：删队首后，其余 7 格每次整体前移（← 橙色搬移开销 O(N)）",
+                ctx.BadRunning, ctx.BadTime);
+            for (int i = 0; i < slots; i++)
+            {
+                int val = badStep + i;
+                Color bg = !badActive
+                    ? TextbookVisualGui.BgSlot
+                    : (i == 0 ? TextbookVisualGui.Bad : (i == slots - 1 ? TextbookVisualGui.Blue : TextbookVisualGui.Warn));
+                string tag = !badActive ? ("#" + i) : (i == 0 ? ("删 " + val) : (i == slots - 1 ? ("新 " + val) : ("← " + val)));
+                TextbookVisualGui.DrawCell(TextbookVisualGui.SlotRect(badArea, i, slots, 6f), bg, tag, !badActive);
+            }
+
+            int goodStep = (int)(ctx.GoodTime * 3f);
+            bool goodActive = ctx.GoodTime > 0f;
+            int writeSlot = goodStep % slots;
+            Rect goodArea = TextbookVisualGui.DrawRowHeader(goodRow,
+                "A 环形缓冲：游标 Head=" + (goodActive ? writeSlot.ToString() : "-") + " 直接覆盖最老槽位，其余 7 格不动  O(1)",
+                ctx.GoodRunning, ctx.GoodTime);
+            for (int i = 0; i < slots; i++)
+            {
+                bool isHead = goodActive && i == writeSlot;
+                Color bg = isHead ? TextbookVisualGui.Good : TextbookVisualGui.BgSlot;
+                string tag = isHead ? ("Head 写#" + (goodStep + slots - 1)) : ("槽 " + i);
+                TextbookVisualGui.DrawCell(TextbookVisualGui.SlotRect(goodArea, i, slots, 6f), bg, tag, !isHead);
+            }
+        }
+
         #region Bad (常见错误)
 
+        // 思路：用 List 维护最近 WindowSize 条记录，满容量时先扣除队首值并 RemoveAt(0)，再把新值 Add 到队尾。
+        // 窗口内容与总和完全正确，但每次 RemoveAt(0) 都会把后面 255 个元素整体前移一格，复杂度 O(N)。
         public override void TickBad()
         {
             int sum = _windowSum;
@@ -86,6 +126,8 @@ namespace TechLab.E12
 
         #region Good (教科书写法)
 
+        // 思路：用定长数组 + 写入游标 _ringHead 实现环形缓冲；满容量时直接扣除并覆盖 _ringHead 处的最老元素，
+        // 再用位掩码 (& WindowMask) 将游标回绕。全程不搬移数组，单次写入严格 O(1) 且零分配。
         public override void TickGood()
         {
             int sum = _windowSum;

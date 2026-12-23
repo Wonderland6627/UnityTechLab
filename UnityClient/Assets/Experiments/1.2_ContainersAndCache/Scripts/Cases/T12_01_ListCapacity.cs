@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using TechLab.Common;
+using UnityEngine;
 
 namespace TechLab.E12
 {
@@ -54,8 +55,52 @@ namespace TechLab.E12
             return "单批元素数：" + _lastCount;
         }
 
+        public override bool HasVisual { get { return true; } }
+
+        public override void DrawVisual(Rect rect, TextbookVisualContext ctx)
+        {
+            const int demoMax = 64;
+            TextbookVisualGui.SplitTwoRows(rect, out Rect badRow, out Rect goodRow);
+
+            int badFilled = ctx.BadTime <= 0f ? 0 : ((int)(ctx.BadTime * 22f) % (demoMax + 8));
+            if (badFilled > demoMax) badFilled = demoMax;
+            int badCap = 4;
+            int resizes = 0;
+            while (badCap < badFilled)
+            {
+                badCap *= 2;
+                resizes++;
+            }
+
+            Rect badBar = TextbookVisualGui.DrawRowHeader(badRow,
+                "B 翻倍扩容：" + badFilled + "/" + demoMax + "  容量=" + badCap + "  扩容 " + resizes + " 次（暗红=废弃旧数组）",
+                ctx.BadRunning, ctx.BadTime);
+            TextbookVisualGui.FillRect(badBar, TextbookVisualGui.BgDark);
+            for (int c = 4; c < badCap; c *= 2)
+            {
+                float w = badBar.width * (c / (float)demoMax);
+                TextbookVisualGui.DrawCell(new Rect(badBar.x, badBar.y, w, badBar.height * 0.45f),
+                    TextbookVisualGui.BadDim, "废弃 " + c, true);
+            }
+            float badCapW = badBar.width * (badCap / (float)demoMax);
+            float badFillW = badBar.width * (badFilled / (float)demoMax);
+            TextbookVisualGui.FillRect(new Rect(badBar.x, badBar.y + badBar.height * 0.48f, badCapW, badBar.height * 0.52f), TextbookVisualGui.BadSubtle);
+            TextbookVisualGui.DrawCell(new Rect(badBar.x, badBar.y + badBar.height * 0.48f, badFillW, badBar.height * 0.52f),
+                TextbookVisualGui.Bad, badFilled > 6 ? ("写入 " + badFilled) : "");
+
+            int goodFilled = ctx.GoodTime <= 0f ? 0 : ((int)(ctx.GoodTime * 22f) % (demoMax + 8));
+            if (goodFilled > demoMax) goodFilled = demoMax;
+            Rect goodBar = TextbookVisualGui.DrawRowHeader(goodRow,
+                "A 预分配：" + goodFilled + "/" + demoMax + "  容量=" + demoMax + "  扩容 0 次（一次分配到位）",
+                ctx.GoodRunning, ctx.GoodTime);
+            TextbookVisualGui.DrawBar(goodBar, goodFilled / (float)demoMax, TextbookVisualGui.GoodSubtle, TextbookVisualGui.Good,
+                goodFilled > 6 ? ("直接写入 " + goodFilled) : "");
+        }
+
         #region Bad (常见错误)
 
+        // 思路：无参构造 List<int>()，初始容量为 0，首次 Add 扩到 4，之后按 4→8→16→…→2048 翻倍扩容。
+        // 业务结果完全正确，但中途会额外分配 10 次旧数组并执行 Array.Copy，产生约一倍的废弃托管内存。
         public override void TickBad()
         {
             for (int b = 0; b < BatchesPerFrame; b++)
@@ -73,6 +118,8 @@ namespace TechLab.E12
 
         #region Good (教科书写法)
 
+        // 思路：构造时直接传入已知容量 ItemCount，底层一次性分配好恰好能装下 2048 个 int 的数组。
+        // 后续 2048 次 Add 全是直接写槽位，零扩容、零 Array.Copy、无中途废弃数组。
         public override void TickGood()
         {
             for (int b = 0; b < BatchesPerFrame; b++)

@@ -1,5 +1,6 @@
 using System;
 using TechLab.Common;
+using UnityEngine;
 
 namespace TechLab.E11
 {
@@ -41,8 +42,36 @@ namespace TechLab.E11
             _sink = null;
         }
 
+        public override bool HasVisual { get { return true; } }
+
+        public override void DrawVisual(Rect rect, TextbookVisualContext ctx)
+        {
+            const int slots = 8;
+            TextbookVisualGui.SplitTwoRows(rect, out Rect badRow, out Rect goodRow);
+
+            int badCur = ctx.BadTime <= 0f ? 0 : (((int)(ctx.BadTime * 6f) % slots) + 1);
+            Rect badArea = TextbookVisualGui.DrawRowHeader(badRow,
+                "B 捕获局部变量的 lambda：循环每次都多分配「闭包类 + 委托」对象", ctx.BadRunning, ctx.BadTime);
+            for (int i = 0; i < slots; i++)
+            {
+                bool on = i < badCur;
+                Color bg = !on ? TextbookVisualGui.BgSlot : (i == badCur - 1 ? TextbookVisualGui.Bad : TextbookVisualGui.BadDim);
+                TextbookVisualGui.DrawCell(TextbookVisualGui.SlotRect(badArea, i, slots, 4f), bg, on ? "闭包+委托" : "", !on || i < badCur - 1);
+            }
+
+            bool goodActive = ctx.GoodTime > 0f;
+            int calls = (int)(ctx.GoodTime * 10f);
+            Rect goodArea = TextbookVisualGui.DrawRowHeader(goodRow,
+                "A 显式传参 + 缓存静态委托：全过程复用同一个静态委托（已调用 " + calls + " 次）", ctx.GoodRunning, ctx.GoodTime);
+            TextbookVisualGui.DrawCell(new Rect(goodArea.x, goodArea.y, goodArea.width * 0.45f, goodArea.height),
+                goodActive ? TextbookVisualGui.Good : TextbookVisualGui.GoodSubtle,
+                "静态缓存委托 Add(i, captured)  [0 分配]", !goodActive);
+        }
+
         #region Bad (常见错误)
 
+        // 思路：在循环内定义捕获局部变量 captured 的 lambda，编译器会为它生成闭包类并每次 new 委托对象。
+        // 业务计算完全正确，但每帧 800 次调用都会堆出成批闭包/委托垃圾。
         public override void TickBad()
         {
             int captured = Count;
@@ -60,6 +89,8 @@ namespace TechLab.E11
 
         #region Good (教科书写法)
 
+        // 思路：不捕获外部局部变量，改用静态方法 + 缓存好的静态委托 Add，把上下文 captured 当参数显式传入。
+        // 运行期零闭包分配、零委托分配。
         public override void TickGood()
         {
             int captured = Count;

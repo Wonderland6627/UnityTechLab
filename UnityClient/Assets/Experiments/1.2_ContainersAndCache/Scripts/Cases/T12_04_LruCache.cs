@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using TechLab.Common;
+using UnityEngine;
 
 namespace TechLab.E12
 {
@@ -92,8 +93,87 @@ namespace TechLab.E12
             return "本帧命中：" + _hits + "/" + OpsPerFrame + "  校验和：" + _checksum;
         }
 
+        public override bool HasVisual { get { return true; } }
+
+        private static readonly int[] DemoStream = { 1, 2, 3, 4, 2, 5, 1, 6, 3, 2, 7, 4 };
+        private static readonly int[] DemoOrder = new int[5];
+
+        public override void DrawVisual(Rect rect, TextbookVisualContext ctx)
+        {
+            const int cap = 5;
+            TextbookVisualGui.SplitTwoRows(rect, out Rect badRow, out Rect goodRow);
+
+            DrawLruRow(badRow, cap, ctx.BadTime, ctx.BadRunning, false);
+            DrawLruRow(goodRow, cap, ctx.GoodTime, ctx.GoodRunning, true);
+        }
+
+        private static void DrawLruRow(Rect row, int cap, float elapsed, bool running, bool good)
+        {
+            bool active = elapsed > 0f;
+            int step = active ? ((int)(elapsed * 2f) % DemoStream.Length) : -1;
+            int count = 0;
+            bool lastHit = false;
+            int lastKey = DemoStream[0];
+
+            for (int s = 0; s <= step; s++)
+            {
+                lastKey = DemoStream[s];
+                int found = -1;
+                for (int i = 0; i < count; i++)
+                {
+                    if (DemoOrder[i] == lastKey) { found = i; break; }
+                }
+
+                if (found >= 0)
+                {
+                    lastHit = true;
+                    for (int i = found; i > 0; i--) DemoOrder[i] = DemoOrder[i - 1];
+                    DemoOrder[0] = lastKey;
+                }
+                else
+                {
+                    lastHit = false;
+                    int limit = count < cap ? count : cap - 1;
+                    for (int i = limit; i > 0; i--) DemoOrder[i] = DemoOrder[i - 1];
+                    DemoOrder[0] = lastKey;
+                    if (count < cap) count++;
+                }
+            }
+
+            string op = !active ? "等待运行" : (lastHit ? ("命中 K" + lastKey + " → 提权") : ("未命中 K" + lastKey + " → 淘汰 Tail"));
+            string header = good
+                ? ("A 字典 + 数组双链表：Dict O(1) 定位，仅改 Prev/Next  |  " + op)
+                : ("B List 实现：线性扫描 + RemoveAt 搬移数组 O(C)  |  " + op);
+            Rect area = TextbookVisualGui.DrawRowHeader(row, header, running, elapsed);
+
+            for (int i = 0; i < cap; i++)
+            {
+                bool has = i < count;
+                Color bg = TextbookVisualGui.BgSlot;
+                bool light = true;
+                string txt = "空";
+                if (has && !good)
+                {
+                    bg = i == 0 ? TextbookVisualGui.Bad : TextbookVisualGui.Warn;
+                    light = false;
+                    txt = "K" + DemoOrder[i] + (i == 0 ? " (新)" : " ←搬移");
+                }
+                else if (has)
+                {
+                    bg = i == 0 ? TextbookVisualGui.Good : (i == count - 1 ? TextbookVisualGui.Blue : TextbookVisualGui.BlueDim);
+                    light = i > 0 && i < count - 1;
+                    string role = i == 0 ? "Head" : (i == count - 1 ? "Tail" : "Node");
+                    txt = role + " K" + DemoOrder[i];
+                }
+                TextbookVisualGui.DrawCell(TextbookVisualGui.SlotRect(area, i, cap, 8f), bg, txt, light);
+            }
+        }
+
         #region Bad (常见错误)
 
+        // 思路：用 List 按“从最久未用到最近使用”排布；每次访问先线性扫描找 key，
+        // 命中则 RemoveAt + Add 挪到队尾，未命中且满容量则 RemoveAt(0) 淘汰队首。
+        // LRU 语义完全正确，但查找与搬移都是 O(Capacity)。
         public override void TickBad()
         {
             int hits = 0;
@@ -136,6 +216,8 @@ namespace TechLab.E12
 
         #region Good (教科书写法)
 
+        // 思路：Dictionary<int, int> 负责 O(1) 定位节点下标，预分配结构体数组 _nodes 用 Prev/Next 下标串成双向链表。
+        // 命中时 O(1) 挪到表头；未命中且满容量时直接复用表尾槽位并改写键值，全程 O(1) 且零节点堆分配。
         public override void TickGood()
         {
             int hits = 0;

@@ -1,4 +1,5 @@
 using TechLab.Common;
+using UnityEngine;
 
 namespace TechLab.E12
 {
@@ -62,8 +63,65 @@ namespace TechLab.E12
             return "求和结果：" + _sum;
         }
 
+        public override bool HasVisual { get { return true; } }
+
+        public override void DrawVisual(Rect rect, TextbookVisualContext ctx)
+        {
+            const int lines = 4;
+            const int perLine = 8;
+            const int total = lines * perLine;
+            TextbookVisualGui.SplitTwoRows(rect, out Rect badRow, out Rect goodRow);
+
+            bool badActive = ctx.BadTime > 0f;
+            int badIdx = badActive ? (((int)(ctx.BadTime * 8f) * 9) & (total - 1)) : -1;
+            Rect badArea = TextbookVisualGui.DrawRowHeader(badRow,
+                "B 跳访问（步长跨缓存行）：每次只用 64B 缓存行里的 1 格就跳走，频繁 Cache Miss",
+                ctx.BadRunning, ctx.BadTime);
+            DrawCacheLines(badArea, lines, perLine, badIdx, false);
+
+            bool goodActive = ctx.GoodTime > 0f;
+            int goodIdx = goodActive ? ((int)(ctx.GoodTime * 8f) % total) : -1;
+            Rect goodArea = TextbookVisualGui.DrawRowHeader(goodRow,
+                "A 顺序访问（步长 1）：拉入 1 条 64B 缓存行后连续命中全部槽位，触发硬件预取",
+                ctx.GoodRunning, ctx.GoodTime);
+            DrawCacheLines(goodArea, lines, perLine, goodIdx, true);
+        }
+
+        private static void DrawCacheLines(Rect area, int lines, int perLine, int activeIdx, bool sequential)
+        {
+            int activeLine = activeIdx >= 0 ? activeIdx / perLine : -1;
+            for (int l = 0; l < lines; l++)
+            {
+                Rect lineRect = TextbookVisualGui.SlotRect(area, l, lines, 8f);
+                for (int c = 0; c < perLine; c++)
+                {
+                    int idx = l * perLine + c;
+                    Color bg = TextbookVisualGui.BgSlot;
+                    bool light = true;
+                    string txt = "";
+
+                    if (activeIdx >= 0 && !sequential)
+                    {
+                        if (idx == activeIdx) { bg = TextbookVisualGui.Bad; light = false; txt = "M"; }
+                        else if (l == activeLine) bg = TextbookVisualGui.BadSubtle;
+                    }
+                    else if (activeIdx >= 0)
+                    {
+                        if (idx == activeIdx) { bg = TextbookVisualGui.Good; light = false; txt = "H"; }
+                        else if (idx < activeIdx && l == activeLine) bg = TextbookVisualGui.GoodDim;
+                        else if (l == activeLine) bg = TextbookVisualGui.GoodSubtle;
+                        else if (l == (activeLine + 1) % lines) bg = TextbookVisualGui.BlueDim;
+                    }
+
+                    TextbookVisualGui.DrawCell(TextbookVisualGui.SlotRect(lineRect, c, perLine, 2f), bg, txt, light);
+                }
+            }
+        }
+
         #region Bad (常见错误)
 
+        // 思路：每次按大步长 Stride(1031) 跳跃访问数组，并用掩码回绕；因 1031 与 2^18 互质，会精确遍历每个元素一次。
+        // 求和结果与顺序遍历完全一致，但每次跨越 4 KB 以上，导致缓存行利用率和硬件预取命中率极低。
         public override void TickBad()
         {
             int[] data = _data;
@@ -81,6 +139,8 @@ namespace TechLab.E12
 
         #region Good (教科书写法)
 
+        // 思路：保持与 TickBad 完全对称的循环结构，仅把步长改为 1 顺序读取。
+        // 每次拉入 64 字节缓存行可连续命中 16 个 int，并充分触发 CPU 硬件预取器，显著减少等内存的时间。
         public override void TickGood()
         {
             int[] data = _data;

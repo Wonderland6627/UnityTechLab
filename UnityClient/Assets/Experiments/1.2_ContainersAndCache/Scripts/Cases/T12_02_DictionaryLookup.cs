@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using TechLab.Common;
+using UnityEngine;
 
 namespace TechLab.E12
 {
@@ -80,8 +81,48 @@ namespace TechLab.E12
             return "校验和：" + _checksum;
         }
 
+        public override bool HasVisual { get { return true; } }
+
+        public override void DrawVisual(Rect rect, TextbookVisualContext ctx)
+        {
+            const int slots = 16;
+            const int target = 13;
+            TextbookVisualGui.SplitTwoRows(rect, out Rect badRow, out Rect goodRow);
+
+            int curScan = ctx.BadTime <= 0f ? -1 : ((int)(ctx.BadTime * 8f) % (target + 3));
+            if (curScan > target) curScan = target;
+
+            Rect badArea = TextbookVisualGui.DrawRowHeader(badRow,
+                "B List 线性扫描（查 ID=94）：已比较 " + (curScan < 0 ? 0 : curScan + 1) + " 次  O(N)",
+                ctx.BadRunning, ctx.BadTime);
+            for (int i = 0; i < slots; i++)
+            {
+                Color bg = TextbookVisualGui.BgSlot;
+                bool light = true;
+                if (curScan >= 0 && i < curScan) { bg = TextbookVisualGui.BadDim; light = true; }
+                else if (i == curScan) { bg = i == target ? TextbookVisualGui.Warn : TextbookVisualGui.Bad; light = false; }
+                else if (i == target) { bg = TextbookVisualGui.BlueDim; light = true; }
+
+                TextbookVisualGui.DrawCell(TextbookVisualGui.SlotRect(badArea, i, slots, 3f), bg, (i * 7 + 3).ToString(), light);
+            }
+
+            bool goodActive = ctx.GoodTime > 0f;
+            Rect goodArea = TextbookVisualGui.DrawRowHeader(goodRow,
+                "A Dictionary 哈希直达（Hash(94) → 桶 13）：仅 1 次命中  O(1)",
+                ctx.GoodRunning, ctx.GoodTime);
+            for (int i = 0; i < slots; i++)
+            {
+                bool hit = goodActive && i == target;
+                Color bg = hit ? TextbookVisualGui.Good : (i == target ? TextbookVisualGui.BlueDim : TextbookVisualGui.BgSlot);
+                TextbookVisualGui.DrawCell(TextbookVisualGui.SlotRect(goodArea, i, slots, 3f), bg,
+                    hit ? "94✓" : (i * 7 + 3).ToString(), !hit);
+            }
+        }
+
         #region Bad (常见错误)
 
+        // 思路：把数据直接存在 List 中，每次按 ID 查询都从头到尾线性遍历，命中即累加并 break。
+        // 结果与字典一致，但单次查找平均要扫过 N/2 个元素，总体复杂度 O(N × M)。
         public override void TickBad()
         {
             int sum = 0;
@@ -102,6 +143,8 @@ namespace TechLab.E12
 
         #region Good (教科书写法)
 
+        // 思路：在 Prepare 阶段建好 ID -> ItemEntry 的哈希表，查询时直接 TryGetValue 定位桶位。
+        // 每次查找均摊 O(1)，总体复杂度降为 O(M)，且查询过程零托管分配。
         public override void TickGood()
         {
             int sum = 0;

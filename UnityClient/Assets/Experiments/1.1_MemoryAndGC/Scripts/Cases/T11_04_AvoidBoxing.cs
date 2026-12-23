@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using TechLab.Common;
+using UnityEngine;
 
 namespace TechLab.E11
 {
@@ -45,8 +46,38 @@ namespace TechLab.E11
             _sink = 0;
         }
 
+        public override bool HasVisual { get { return true; } }
+
+        public override void DrawVisual(Rect rect, TextbookVisualContext ctx)
+        {
+            const int slots = 8;
+            TextbookVisualGui.SplitTwoRows(rect, out Rect badRow, out Rect goodRow);
+
+            int badCur = ctx.BadTime <= 0f ? 0 : (((int)(ctx.BadTime * 6f) % slots) + 1);
+            Rect badArea = TextbookVisualGui.DrawRowHeader(badRow,
+                "B ArrayList 装箱：每个 int 都要在堆上套一层 object 外壳再存引用", ctx.BadRunning, ctx.BadTime);
+            for (int i = 0; i < slots; i++)
+            {
+                bool on = i < badCur;
+                Color bg = !on ? TextbookVisualGui.BgSlot : TextbookVisualGui.Bad;
+                TextbookVisualGui.DrawCell(TextbookVisualGui.SlotRect(badArea, i, slots, 4f), bg, on ? ("Box(" + i + ")") : "", !on);
+            }
+
+            int goodCur = ctx.GoodTime <= 0f ? 0 : (((int)(ctx.GoodTime * 6f) % slots) + 1);
+            Rect goodArea = TextbookVisualGui.DrawRowHeader(goodRow,
+                "A List<int> 泛型数组：值类型直接平铺在连续内存里，无装箱无拆箱", ctx.GoodRunning, ctx.GoodTime);
+            for (int i = 0; i < slots; i++)
+            {
+                bool on = i < goodCur;
+                Color bg = !on ? TextbookVisualGui.BgSlot : TextbookVisualGui.Good;
+                TextbookVisualGui.DrawCell(TextbookVisualGui.SlotRect(goodArea, i, slots, 2f), bg, on ? ("int " + i) : "", !on);
+            }
+        }
+
         #region Bad (常见错误)
 
+        // 思路：把值类型 int 放进只存 object 的 ArrayList，每次 Add 都会在堆上分配一个装箱对象，
+        // 读取求和时还要逐个拆箱，带来大量额外堆分配和类型检查开销。
         public override void TickBad()
         {
             _boxed.Clear();
@@ -61,6 +92,8 @@ namespace TechLab.E11
 
         #region Good (教科书写法)
 
+        // 思路：使用泛型容器 List<int>，底层是连续的 int[] 数组，值类型直接按原样存取。
+        // 全程零装箱、零拆箱，也没有每元素一份的堆包装对象。
         public override void TickGood()
         {
             _plain.Clear();

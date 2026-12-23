@@ -1,4 +1,5 @@
 using TechLab.Common;
+using UnityEngine;
 
 namespace TechLab.E11
 {
@@ -40,8 +41,40 @@ namespace TechLab.E11
             _sink = null;
         }
 
+        public override bool HasVisual { get { return true; } }
+
+        public override void DrawVisual(Rect rect, TextbookVisualContext ctx)
+        {
+            const int slots = 12;
+            TextbookVisualGui.SplitTwoRows(rect, out Rect badRow, out Rect goodRow);
+
+            int badCount = ctx.BadTime <= 0f ? 0 : (((int)(ctx.BadTime * 8f) % slots) + 1);
+            Rect badArea = TextbookVisualGui.DrawRowHeader(badRow,
+                "B 每次 new byte[128]：托管堆不断新增临时块，堆满触发 GC", ctx.BadRunning, ctx.BadTime);
+            for (int i = 0; i < slots; i++)
+            {
+                bool on = i < badCount;
+                Color bg = on ? (i == badCount - 1 ? TextbookVisualGui.Bad : TextbookVisualGui.BadDim) : TextbookVisualGui.BgSlot;
+                TextbookVisualGui.DrawCell(TextbookVisualGui.SlotRect(badArea, i, slots, 4f), bg, on ? "128B" : "", !on || i < badCount - 1);
+            }
+
+            bool goodActive = ctx.GoodTime > 0f;
+            int writes = (int)(ctx.GoodTime * 12f);
+            Rect goodArea = TextbookVisualGui.DrawRowHeader(goodRow,
+                "A 复用同一块缓冲：始终覆写第 0 块（已覆写 " + writes + " 次，新增 0 块）", ctx.GoodRunning, ctx.GoodTime);
+            for (int i = 0; i < slots; i++)
+            {
+                bool reused = i == 0;
+                Color bg = reused ? (goodActive ? TextbookVisualGui.Good : TextbookVisualGui.GoodDim) : TextbookVisualGui.BgDark;
+                TextbookVisualGui.DrawCell(TextbookVisualGui.SlotRect(goodArea, i, slots, 4f), bg,
+                    reused ? (goodActive ? ("写#" + writes) : "128B") : "", !reused || !goodActive);
+            }
+        }
+
         #region Bad (常见错误)
 
+        // 思路：每次操作都在托管堆上 new 一块 128 字节数组并写入。
+        // 业务结果正确，但每帧会凭空产生 2000 个短命数组，随后全部交给 GC 回收。
         public override void TickBad()
         {
             for (int i = 0; i < Operations; i++)
@@ -56,6 +89,8 @@ namespace TechLab.E11
 
         #region Good (教科书写法)
 
+        // 思路：始终复用预先分配好的 _reused 数组，每次直接覆盖写入。
+        // 采样期间零新数组分配，GC 不再为这批临时缓冲触发。
         public override void TickGood()
         {
             for (int i = 0; i < Operations; i++)

@@ -30,6 +30,12 @@ namespace TechLab.Common
 
         /// <summary>卡片上的补充读数。没有则返回空串。</summary>
         string ExtraReadout(bool good);
+
+        /// <summary>是否提供 OnGUI 原理可视化图解。</summary>
+        bool HasVisual { get; }
+
+        /// <summary>在给定区域内绘制该切片的原理可视化（仅在 OnGUI 调用，不影响性能采样）。</summary>
+        void DrawVisual(UnityEngine.Rect rect, TextbookVisualContext ctx);
     }
 
     /// <summary>切片默认实现：补充读数为空，内存模式由子类覆盖。</summary>
@@ -60,5 +66,12 @@ namespace TechLab.Common
         {
             return string.Empty;
         }
+
+        public virtual bool HasVisual
+        {
+            get { return false; }
+        }
+
+        public virtual void DrawVisual(UnityEngine.Rect rect, TextbookVisualContext ctx) { }
     }
 }

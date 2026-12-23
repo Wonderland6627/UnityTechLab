@@ -45,6 +45,31 @@ namespace TechLab.E11
             _captured = true;
         }
 
+        public override bool HasVisual { get { return true; } }
+
+        public override void DrawVisual(Rect rect, TextbookVisualContext ctx)
+        {
+            const int units = 4;
+            TextbookVisualGui.SplitTwoRows(rect, out Rect badRow, out Rect goodRow);
+
+            bool badOn = ctx.BadTime > 0f;
+            Rect badArea = TextbookVisualGui.DrawRowHeader(badRow,
+                "B 400 个 GameObject：每个单位都要背着原生 GO + Transform + MeshFilter + Renderer", ctx.BadRunning, ctx.BadTime);
+            for (int i = 0; i < units; i++)
+            {
+                Color bg = badOn ? TextbookVisualGui.Bad : TextbookVisualGui.BgSlot;
+                TextbookVisualGui.DrawCell(TextbookVisualGui.SlotRect(badArea, i, units, 6f), bg,
+                    "GO+Transform+Renderer", !badOn);
+            }
+
+            bool goodOn = ctx.GoodTime > 0f;
+            Rect goodArea = TextbookVisualGui.DrawRowHeader(goodRow,
+                "A 400 个结构体：仅占一块连续的 Agent[] 内存，只存位置与速度数据", ctx.GoodRunning, ctx.GoodTime);
+            TextbookVisualGui.DrawCell(new Rect(goodArea.x, goodArea.y, goodArea.width * 0.35f, goodArea.height),
+                goodOn ? TextbookVisualGui.Good : TextbookVisualGui.GoodSubtle,
+                "struct Agent[400] 连续平铺（无原生壳）", !goodOn);
+        }
+
         public override void Cleanup()
         {
             _agents = null;
@@ -73,6 +98,8 @@ namespace TechLab.E11
 
         #region Bad (常见错误)
 
+        // 思路：为每个单位实例化一个带渲染组件的 GameObject，挂到场景根节点下。
+        // 即使网格和材质共享，每个单位仍要支付 GameObject、Transform、Renderer 等原生与托管固定开销。
         public override void TickBad()
         {
             if (_objects != null) return;
@@ -94,6 +121,8 @@ namespace TechLab.E11
 
         #region Good (教科书写法)
 
+        // 思路：只用一块连续的 Agent 结构体数组存放 400 个单位的位置与速度数据。
+        // 没有任何引擎原生对象或 Transform 壳子，内存只为单位数据本身买单。
         public override void TickGood()
         {
             if (_agents != null) return;

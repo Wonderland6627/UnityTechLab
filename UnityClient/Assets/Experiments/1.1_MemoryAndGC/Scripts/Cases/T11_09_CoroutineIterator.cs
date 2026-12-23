@@ -1,5 +1,6 @@
 using System.Collections;
 using TechLab.Common;
+using UnityEngine;
 
 namespace TechLab.E11
 {
@@ -40,6 +41,32 @@ namespace TechLab.E11
             return "第一步结果 " + _stepResult;
         }
 
+        public override bool HasVisual { get { return true; } }
+
+        public override void DrawVisual(Rect rect, TextbookVisualContext ctx)
+        {
+            const int slots = 8;
+            TextbookVisualGui.SplitTwoRows(rect, out Rect badRow, out Rect goodRow);
+
+            int badCur = ctx.BadTime <= 0f ? 0 : (((int)(ctx.BadTime * 6f) % slots) + 1);
+            Rect badArea = TextbookVisualGui.DrawRowHeader(badRow,
+                "B 每步新建 yield 迭代器：每次调用都 new 一个状态机，只走一步就扔", ctx.BadRunning, ctx.BadTime);
+            for (int i = 0; i < slots; i++)
+            {
+                bool on = i < badCur;
+                Color bg = !on ? TextbookVisualGui.BgSlot : (i == badCur - 1 ? TextbookVisualGui.Bad : TextbookVisualGui.BadDim);
+                TextbookVisualGui.DrawCell(TextbookVisualGui.SlotRect(badArea, i, slots, 4f), bg, on ? "new FSM" : "", !on || i < badCur - 1);
+            }
+
+            bool goodOn = ctx.GoodTime > 0f;
+            int step = (int)(ctx.GoodTime * 10f);
+            Rect goodArea = TextbookVisualGui.DrawRowHeader(goodRow,
+                "A 普通方法推进复用状态：始终在同一个 Waiter 对象上 Reset + Step", ctx.GoodRunning, ctx.GoodTime);
+            TextbookVisualGui.DrawCell(new Rect(goodArea.x, goodArea.y, goodArea.width * 0.45f, goodArea.height),
+                goodOn ? TextbookVisualGui.Good : TextbookVisualGui.GoodSubtle,
+                "复用 Waiter 状态机（已推进 " + step + " 步，0 分配）", !goodOn);
+        }
+
         public override void Prepare() { }
 
         public override void Cleanup()
@@ -51,6 +78,8 @@ namespace TechLab.E11
 
         #region Bad (常见错误)
 
+        // 思路：每步都调用 yield 方法新建一个迭代器状态机对象，仅 MoveNext 推进一步就丢弃。
+        // 业务推进结果相同，但每帧 600 次调用都会分配 600 个状态机对象。
         public override void TickBad()
         {
             for (int i = 0; i < Steps; i++)
@@ -64,6 +93,8 @@ namespace TechLab.E11
 
         #region Good (教科书写法)
 
+        // 思路：复用同一个 Waiter 状态对象，每步直接 Reset 并用普通方法 Step() 推进。
+        // 不涉及 yield 状态机生成，全程零托管分配。
         public override void TickGood()
         {
             for (int i = 0; i < Steps; i++)

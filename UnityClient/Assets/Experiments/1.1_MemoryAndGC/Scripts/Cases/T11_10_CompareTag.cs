@@ -41,6 +41,32 @@ namespace TechLab.E11
             _probe.tag = "Player";
         }
 
+        public override bool HasVisual { get { return true; } }
+
+        public override void DrawVisual(Rect rect, TextbookVisualContext ctx)
+        {
+            const int slots = 8;
+            TextbookVisualGui.SplitTwoRows(rect, out Rect badRow, out Rect goodRow);
+
+            int badCur = ctx.BadTime <= 0f ? 0 : (((int)(ctx.BadTime * 6f) % slots) + 1);
+            Rect badArea = TextbookVisualGui.DrawRowHeader(badRow,
+                "B .tag == \"Player\"：每次跨边界读取 .tag 都在托管堆新建 string 副本", ctx.BadRunning, ctx.BadTime);
+            for (int i = 0; i < slots; i++)
+            {
+                bool on = i < badCur;
+                Color bg = !on ? TextbookVisualGui.BgSlot : (i == badCur - 1 ? TextbookVisualGui.Bad : TextbookVisualGui.BadDim);
+                TextbookVisualGui.DrawCell(TextbookVisualGui.SlotRect(badArea, i, slots, 4f), bg, on ? "\"Player\"" : "", !on || i < badCur - 1);
+            }
+
+            bool goodOn = ctx.GoodTime > 0f;
+            int checks = (int)(ctx.GoodTime * 12f);
+            Rect goodArea = TextbookVisualGui.DrawRowHeader(goodRow,
+                "A CompareTag(\"Player\")：直接在引擎原生侧比对，不导出托管字符串", ctx.GoodRunning, ctx.GoodTime);
+            TextbookVisualGui.DrawCell(new Rect(goodArea.x, goodArea.y, goodArea.width * 0.5f, goodArea.height),
+                goodOn ? TextbookVisualGui.Good : TextbookVisualGui.GoodSubtle,
+                "原生侧直接比较（已完成 " + checks + " 轮，托管堆 0 新增）", !goodOn);
+        }
+
         public override void Cleanup()
         {
             _hits = 0;
@@ -51,6 +77,8 @@ namespace TechLab.E11
 
         #region Bad (常见错误)
 
+        // 思路：通过 _probe.tag 从原生侧取出托管 string 再做 == 比较。
+        // 判断结果正确，但每次读 .tag 都可能产生新的托管字符串分配，高频碰撞/射线判定时会放大成每帧 GC 压力。
         public override void TickBad()
         {
             if (_probe == null) return;
@@ -67,6 +95,8 @@ namespace TechLab.E11
 
         #region Good (教科书写法)
 
+        // 思路：调用 CompareTag("Player") 直接在引擎原生侧比对标签，不向托管堆导出字符串。
+        // 判断结果与 == 完全一致，且全程零分配。
         public override void TickGood()
         {
             if (_probe == null) return;

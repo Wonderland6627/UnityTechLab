@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using TechLab.Common;
+using UnityEngine;
 
 namespace TechLab.E11
 {
@@ -46,6 +47,35 @@ namespace TechLab.E11
             _lastMessage = 0;
         }
 
+        public override bool HasVisual { get { return true; } }
+
+        public override void DrawVisual(Rect rect, TextbookVisualContext ctx)
+        {
+            const int slots = 10;
+            TextbookVisualGui.SplitTwoRows(rect, out Rect badRow, out Rect goodRow);
+
+            int leaked = ctx.BadTime <= 0f ? 0 : Mathf.Min(slots, (int)(ctx.BadTime * 4f) + 1);
+            Rect badArea = TextbookVisualGui.DrawRowHeader(badRow,
+                "B 只 += 不 -=：订户不断滞留（当前 " + leaked + " 个），每次发布都重复触发全部旧订户", ctx.BadRunning, ctx.BadTime);
+            for (int i = 0; i < slots; i++)
+            {
+                bool on = i < leaked;
+                Color bg = !on ? TextbookVisualGui.BgSlot : (i == leaked - 1 ? TextbookVisualGui.Bad : TextbookVisualGui.Warn);
+                TextbookVisualGui.DrawCell(TextbookVisualGui.SlotRect(badArea, i, slots, 4f), bg, on ? ("订户#" + (i + 1)) : "", !on);
+            }
+
+            bool goodOn = ctx.GoodTime > 0f;
+            Rect goodArea = TextbookVisualGui.DrawRowHeader(goodRow,
+                "A 订阅一次、清理时 -=：调用列表始终只有 1 个订户，无泄漏无重复触发", ctx.GoodRunning, ctx.GoodTime);
+            for (int i = 0; i < slots; i++)
+            {
+                bool first = i == 0;
+                Color bg = first ? (goodOn ? TextbookVisualGui.Good : TextbookVisualGui.GoodSubtle) : TextbookVisualGui.BgDark;
+                TextbookVisualGui.DrawCell(TextbookVisualGui.SlotRect(goodArea, i, slots, 4f), bg,
+                    first ? "唯一订户" : "", !first || !goodOn);
+            }
+        }
+
         public override void Cleanup()
         {
             for (int i = 0; i < _leaked.Count; i++)
@@ -67,6 +97,8 @@ namespace TechLab.E11
 
         #region Bad (常见错误)
 
+        // 思路：每次发布前都 += 新订户但从不 -= 注销，导致发布者的调用列表无限增长。
+        // 注意：这不仅是性能问题，还属于生命周期管理错误——旧订户滞留无法释放，且每条消息会被重复处理越来越多次。
         public override void TickBad()
         {
             for (int i = 0; i < Messages; i++)
@@ -83,6 +115,8 @@ namespace TechLab.E11
 
         #region Good (教科书写法)
 
+        // 思路：运行期间只订阅一次，直接复用该订户接收全部消息，并在 Cleanup 时成对 -= 注销。
+        // 既避免每帧 += 产生委托与数组分配，也保证每条消息只被处理一次、无对象滞留。
         public override void TickGood()
         {
             if (!_goodSubscribed)

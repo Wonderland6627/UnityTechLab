@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using TechLab.Common;
+using UnityEngine;
 
 namespace TechLab.E11
 {
@@ -46,8 +47,41 @@ namespace TechLab.E11
             _sink = null;
         }
 
+        public override bool HasVisual { get { return true; } }
+
+        public override void DrawVisual(Rect rect, TextbookVisualContext ctx)
+        {
+            const int slots = 10;
+            TextbookVisualGui.SplitTwoRows(rect, out Rect badRow, out Rect goodRow);
+
+            int badStep = ctx.BadTime <= 0f ? 0 : (((int)(ctx.BadTime * 7f) % slots) + 1);
+            Rect badArea = TextbookVisualGui.DrawRowHeader(badRow,
+                "B 每帧 new 对象：新建 → 用完即弃 → 变成托管堆垃圾等待 GC", ctx.BadRunning, ctx.BadTime);
+            for (int i = 0; i < slots; i++)
+            {
+                bool born = i < badStep;
+                Color bg = !born ? TextbookVisualGui.BgSlot : (i == badStep - 1 ? TextbookVisualGui.Bad : TextbookVisualGui.BadDim);
+                TextbookVisualGui.DrawCell(TextbookVisualGui.SlotRect(badArea, i, slots, 4f), bg,
+                    !born ? "" : (i == badStep - 1 ? "new" : "垃圾"), !born || i < badStep - 1);
+            }
+
+            bool goodActive = ctx.GoodTime > 0f;
+            int phase = goodActive ? ((int)(ctx.GoodTime * 4f) % 2) : -1;
+            Rect goodArea = TextbookVisualGui.DrawRowHeader(goodRow,
+                "A 对象池借还：预热槽位在「借出(蓝) ↔ 归还(青)」间循环复用，零新建", ctx.GoodRunning, ctx.GoodTime);
+            for (int i = 0; i < slots; i++)
+            {
+                bool borrowed = goodActive && ((i + phase) % 2 == 0);
+                Color bg = !goodActive ? TextbookVisualGui.GoodSubtle : (borrowed ? TextbookVisualGui.Blue : TextbookVisualGui.Good);
+                string txt = !goodActive ? ("池#" + i) : (borrowed ? "借出" : "归还");
+                TextbookVisualGui.DrawCell(TextbookVisualGui.SlotRect(goodArea, i, slots, 4f), bg, txt, !goodActive);
+            }
+        }
+
         #region Bad (常见错误)
 
+        // 思路：每帧直接 new 出 400 个临时对象，用完后直接丢弃等待 GC 回收。
+        // 逻辑简单正确，但高频创建会持续推高托管堆分配速率。
         public override void TickBad()
         {
             for (int i = 0; i < Count; i++)
@@ -62,6 +96,8 @@ namespace TechLab.E11
 
         #region Good (教科书写法)
 
+        // 思路：从 Prepare 阶段预热好的对象池中借出对象，使用完毕后统一归还入池。
+        // 池容量稳定后不再产生新对象分配，把“反复 new + GC”换成“重置并复用”。
         public override void TickGood()
         {
             ReleaseLive();
